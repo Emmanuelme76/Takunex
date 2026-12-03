@@ -182,6 +182,10 @@ export function AdminShell({
 
   const currentRange = searchParams.get("range") ?? "30d";
 
+  // El selector Date range solo aplica en vistas analíticas con series de tiempo
+  const showDateRangeFilter =
+    pathname === "/admin/dashboard" || pathname === "/admin/finance";
+
   const handleSearchUsers = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = userSearch.trim();
@@ -330,22 +334,24 @@ export function AdminShell({
           </form>
 
           <div className="flex items-center gap-4">
-            <div className="hidden sm:block">
-              <label htmlFor="adminDateRange" className="sr-only">
-                Date range
-              </label>
-              <select
-                id="adminDateRange"
-                value={currentRange}
-                onChange={(e) => handleRangeChange(e.target.value)}
-                className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-tx-black shadow-xs focus:outline-none focus:ring-2 focus:ring-tx-sky cursor-pointer"
-              >
-                <option value="7d">Date range: Last 7 Days</option>
-                <option value="30d">Date range: Last 30 Days</option>
-                <option value="6m">Date range: Last 6 Months</option>
-                <option value="all">Date range: All Time</option>
-              </select>
-            </div>
+            {showDateRangeFilter && (
+              <div className="hidden sm:block">
+                <label htmlFor="adminDateRange" className="sr-only">
+                  Date range
+                </label>
+                <select
+                  id="adminDateRange"
+                  value={currentRange}
+                  onChange={(e) => handleRangeChange(e.target.value)}
+                  className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-tx-black shadow-xs focus:outline-none focus:ring-2 focus:ring-tx-sky cursor-pointer"
+                >
+                  <option value="7d">Date range: Last 7 Days</option>
+                  <option value="30d">Date range: Last 30 Days</option>
+                  <option value="6m">Date range: Last 6 Months</option>
+                  <option value="all">Date range: All Time</option>
+                </select>
+              </div>
+            )}
 
             <Link
               href="/admin/verifications"
