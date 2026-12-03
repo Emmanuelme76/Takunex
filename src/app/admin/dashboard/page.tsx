@@ -105,6 +105,12 @@ async function GlobalMetricsContent({
     1
   );
 
+  const nonAdminProviderUserFilter = {
+    role: { notIn: ["ADMIN", "SUPER_ADMIN"] as ("ADMIN" | "SUPER_ADMIN")[] },
+    status: { not: "DELETED" as const },
+    deletedAt: null,
+  };
+
   const [
     activeHomeownersCount,
     newHomeownersInRangeCount,
@@ -133,10 +139,16 @@ async function GlobalMetricsContent({
       },
     }),
     prisma.provider.count({
-      where: { verificationStatus: "APPROVED" },
+      where: {
+        verificationStatus: "APPROVED",
+        user: nonAdminProviderUserFilter,
+      },
     }),
     prisma.provider.count({
-      where: { verificationStatus: "PENDING_VERIFICATION" },
+      where: {
+        verificationStatus: "PENDING_VERIFICATION",
+        user: nonAdminProviderUserFilter,
+      },
     }),
     prisma.serviceOrder.count({
       where: {
@@ -166,7 +178,10 @@ async function GlobalMetricsContent({
       },
     }),
     prisma.provider.findMany({
-      where: { verificationStatus: "PENDING_VERIFICATION" },
+      where: {
+        verificationStatus: "PENDING_VERIFICATION",
+        user: nonAdminProviderUserFilter,
+      },
       orderBy: { updatedAt: "asc" },
       take: 2,
       include: {

@@ -18,7 +18,14 @@ async function AuthenticatedAdminShell({
   }
 
   const pendingKycCount = await prisma.provider.count({
-    where: { verificationStatus: "PENDING_VERIFICATION" },
+    where: {
+      verificationStatus: "PENDING_VERIFICATION",
+      user: {
+        role: { notIn: ["ADMIN", "SUPER_ADMIN"] },
+        status: { not: "DELETED" },
+        deletedAt: null,
+      },
+    },
   });
 
   return (
