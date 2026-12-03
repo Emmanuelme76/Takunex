@@ -337,16 +337,24 @@ export async function loginUser(formData: {
   }
 
   // Bloqueamos cuentas baneadas, suspendidas o borradas (Soft Delete)
-  if (
+ if (
     dbUser.status === "BANNED" ||
     dbUser.status === "SUSPENDED" ||
     dbUser.status === "DELETED" ||
     dbUser.deletedAt !== null
   ) {
-    await supabase.auth.signOut();
+    const adminSupabase = createAdminClient();
+    await adminSupabase.auth.admin.updateUserById(data.user.id, {
+      app_metadata: {
+        ...data.user.app_metadata,
+        role: dbUser.role,
+        status: dbUser.status,
+      },
+    });
+
     return {
-      success: false,
-      error: "Your account has been suspended or deactivated.",
+      success: true,
+      redirectTo: "/account-restricted",
     };
   }
 

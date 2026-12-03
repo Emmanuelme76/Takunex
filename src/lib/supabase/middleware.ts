@@ -3,12 +3,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // Tipos estrictos alineados con nuestro esquema de Prisma y reglas de negocio
 type UserRole = 'HOMEOWNER' | 'PROVIDER' | 'ADMIN' | 'SUPER_ADMIN';
-type AccountStatus = 'ACTIVE' | 'BANNED' | 'DELETED';
+type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'DELETED';
 type ProviderStatus = 'NONE' | 'PENDING_VERIFICATION' | 'APPROVED' | 'DECLINED';
 
 interface TakunexAppMetadata {
   role?: UserRole;
   status?: AccountStatus;
+  suspended_until?: string | null;
   phone_verified?: boolean;
   provider_status?: ProviderStatus;
   role_selected?: boolean;
@@ -56,9 +57,10 @@ export async function updateSession(request: NextRequest) {
   const isAuthPage =
     pathname.startsWith('/login') || pathname.startsWith('/register');
   const isVerificationPage =
-    pathname.startsWith("/verify-email") ||
-    pathname.startsWith("/verify-phone") ||
-    pathname.startsWith("/select-role"); 
+    pathname.startsWith('/verify-email') ||
+    pathname.startsWith('/verify-phone') ||
+    pathname.startsWith('/select-role');
+  const isRestrictedPage = pathname.startsWith('/account-restricted');
 
   const redirectTo = (path: string, errorCode?: string) => {
     const url = request.nextUrl.clone();
@@ -86,13 +88,25 @@ export async function updateSession(request: NextRequest) {
   const providerStatus: ProviderStatus = metadata.provider_status ?? 'NONE';
   const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
 
-  // --- CASO B: CUENTA BANEADA O CON SOFT DELETE ---
-  if (status === 'BANNED' || status === 'DELETED') {
-    await supabase.auth.signOut();
-    return redirectTo(
-      '/login',
-      status === 'BANNED' ? 'account_suspended' : 'account_deleted'
-    );
+  // --- CASO B: CUENTA SUSPENDIDA, BANEADA O CON SOFT DELETE ---
+  if (status === 'SUSPENDED' || status === 'BANNED' || status === 'DELETED') {
+    if (isRestrictedPage) {
+      return supabaseResponse;
+    }
+    return redirectTo('/account-restricted');
+  }
+
+  // Si su cuenta ya volvió a ACTIVE y sigue parado en /account-restricted, lo sacamos
+  if (isRestrictedPage) {
+    if (isAdmin) return redirectTo('/admin/dashboard');
+    if (role === 'PROVIDER') {
+      return redirectTo(
+        providerStatus === 'APPROVED'
+          ? '/provider/dashboard'
+          : '/provider/onboarding'
+      );
+    }
+    return redirectTo('/homeowner/dashboard');
   }
 
   // --- CASO C: BLOQUEO DE GOOGLE OAUTH PARA ADMINISTRADORES ---
@@ -107,25 +121,24 @@ export async function updateSession(request: NextRequest) {
     const isEmailVerified = Boolean(user.email_confirmed_at);
 
     if (!isEmailVerified) {
-      if (pathname.startsWith("/verify-email")) {
+      if (pathname.startsWith('/verify-email')) {
         return supabaseResponse;
       }
-      return redirectTo("/verify-email");
+      return redirectTo('/verify-email');
     }
 
     if (needsRoleSelection) {
-      if (pathname.startsWith("/select-role")) {
+      if (pathname.startsWith('/select-role')) {
         return supabaseResponse;
       }
-      return redirectTo("/select-role");
+      return redirectTo('/select-role');
     }
-    // el rol se elige después del correo y antes del SMS
 
     if (!isPhoneVerified) {
-      if (pathname.startsWith("/verify-phone")) {
+      if (pathname.startsWith('/verify-phone')) {
         return supabaseResponse;
       }
-      return redirectTo("/verify-phone");
+      return redirectTo('/verify-phone');
     }
   }
 
@@ -143,30 +156,27 @@ export async function updateSession(request: NextRequest) {
   }
 
   // --- CASO F: CONTROL DE ACCESO POR ROL (RBAC) ---
-    if (pathname.startsWith("/provider")) {
-      if (role !== "PROVIDER") {
-        return redirectTo(
-          isAdmin ? "/admin/dashboard" : "/homeowner/dashboard",
-        );
-      }
-
-      // Sin enviar o rechazado: solo puede estar en el onboarding.
-      // Ya enviado (pendiente o aprobado): el onboarding ya no le corresponde.
-      if (providerStatus === "NONE" || providerStatus === "DECLINED") {
-        if (!pathname.startsWith("/provider/onboarding")) {
-          return redirectTo("/provider/onboarding");
-        }
-      } else if (pathname.startsWith("/provider/onboarding")) {
-        return redirectTo("/provider/dashboard");
-      }
-
-      const isRestrictedProviderArea =
-        pathname.startsWith("/provider/orders") ||
-        pathname.startsWith("/provider/earnings");
-
-      // Pendiente de aprobación: vuelve al dashboard, donde ve "Verification Pending"
-      if (providerStatus !== "APPROVED" && isRestrictedProviderArea) {
-        return redirectTo("/provider/dashboard", "pending_verification");
-      }
+  if (pathname.startsWith('/provider')) {
+    if (role !== 'PROVIDER') {
+      return redirectTo(isAdmin ? '/admin/dashboard' : '/homeowner/dashboard');
     }
+
+    if (providerStatus === 'NONE' || providerStatus === 'DECLINED') {
+      if (!pathname.startsWith('/provider/onboarding')) {
+        return redirectTo('/provider/onboarding');
+      }
+    } else if (pathname.startsWith('/provider/onboarding')) {
+      return redirectTo('/provider/dashboard');
+    }
+
+    const isRestrictedProviderArea =
+      pathname.startsWith('/provider/orders') ||
+      pathname.startsWith('/provider/earnings');
+
+    if (providerStatus !== 'APPROVED' && isRestrictedProviderArea) {
+      return redirectTo('/provider/dashboard', 'pending_verification');
+    }
+  }
+
+  return supabaseResponse;
 }
