@@ -14,45 +14,156 @@ interface AdminShellProps {
   children: React.ReactNode;
 }
 
-const ADMIN_NAV_ITEMS = [
+type NavIconType =
+  | "home-svg"
+  | "users-stacked-svg"
+  | "pending-svg"
+  | "metrics-svg"
+  | "admin-roles-pencil"
+  | "settings-svg";
+
+interface AdminNavItem {
+  label: string;
+  href: string;
+  iconType: NavIconType;
+  showBadge?: boolean;
+}
+
+const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
     label: "Home",
     href: "/admin/dashboard",
-    iconPath:
-      "M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z",
+    iconType: "home-svg",
   },
   {
     label: "User Management",
     href: "/admin/users",
-    iconPath:
-      "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
+    iconType: "users-stacked-svg",
   },
   {
     label: "Pending Verifications",
     href: "/admin/verifications",
-    iconPath:
-      "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+    iconType: "pending-svg",
     showBadge: true,
   },
   {
     label: "System Metrics",
     href: "/admin/finance",
-    iconPath:
-      "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z",
+    iconType: "metrics-svg",
   },
   {
     label: "Admin Roles",
     href: "/admin/audit-logs",
-    iconPath:
-      "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+    iconType: "admin-roles-pencil",
   },
   {
     label: "Settings",
     href: "/admin/categories",
-    iconPath:
-      "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z",
+    iconType: "settings-svg",
   },
 ];
+
+// Convierte SVGs negros a blanco en inactivo y a #00A8E8 (tx-sky) en activo
+const ACTIVE_SVG_FILTER =
+  "[filter:brightness(0)_saturate(100%)_invert(56%)_sepia(88%)_saturate(2245%)_hue-rotate(165deg)_brightness(96%)_contrast(101%)]";
+const INACTIVE_SVG_FILTER = "[filter:brightness(0)_invert(1)]";
+
+function NavItemIcon({
+  type,
+  isActive,
+}: {
+  type: NavIconType;
+  isActive: boolean;
+}) {
+  const filterClass = isActive ? ACTIVE_SVG_FILTER : INACTIVE_SVG_FILTER;
+
+  if (type === "home-svg") {
+    return (
+      <img
+        src="/home-si-rellenar%201.svg"
+        alt=""
+        aria-hidden="true"
+        className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
+      />
+    );
+  }
+
+  if (type === "users-stacked-svg") {
+    return (
+      <span className="relative flex h-5 w-6 shrink-0 items-center">
+        <img
+          src="/Profile%20side%20bar.svg"
+          alt=""
+          aria-hidden="true"
+          className={`h-4 w-4 object-contain opacity-75 transition ${filterClass}`}
+        />
+        <img
+          src="/Profile%20side%20bar.svg"
+          alt=""
+          aria-hidden="true"
+          className={`-ml-2 mt-1 h-4 w-4 object-contain transition ${filterClass}`}
+        />
+      </span>
+    );
+  }
+
+  if (type === "pending-svg") {
+    return (
+      <img
+        src="/history%201.svg"
+        alt=""
+        aria-hidden="true"
+        className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
+      />
+    );
+  }
+
+  if (type === "metrics-svg") {
+    return (
+      <img
+        src="/bar-graph%201.svg"
+        alt=""
+        aria-hidden="true"
+        className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
+      />
+    );
+  }
+
+  if (type === "settings-svg") {
+    return (
+      <img
+        src="/settings%201.svg"
+        alt=""
+        aria-hidden="true"
+        className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
+      />
+    );
+  }
+
+  // Admin Roles: silueta de usuario con lápiz de edición a su lado
+  return (
+    <svg
+      className={`h-5 w-5 shrink-0 ${
+        isActive ? "text-tx-sky" : "text-white"
+      }`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={1.8}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.862 11.487l1.687-1.688a1.5 1.5 0 112.121 2.122l-3.793 3.792-2.475.354.354-2.475 2.106-2.105z"
+      />
+    </svg>
+  );
+}
 
 export function AdminShell({
   userName,
@@ -127,21 +238,7 @@ export function AdminShell({
                   }`}
                 >
                   <span className="flex items-center gap-3.5">
-                    <svg
-                      className={`h-5 w-5 shrink-0 ${
-                        isActive ? "text-tx-sky" : "text-white"
-                      }`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d={item.iconPath}
-                      />
-                    </svg>
+                    <NavItemIcon type={item.iconType} isActive={isActive} />
                     <span className="leading-tight">{item.label}</span>
                   </span>
 
