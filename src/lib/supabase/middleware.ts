@@ -143,43 +143,30 @@ export async function updateSession(request: NextRequest) {
   }
 
   // --- CASO F: CONTROL DE ACCESO POR ROL (RBAC) ---
-  if (pathname.startsWith('/admin')) {
-    if (!isAdmin) {
-      return redirectTo(
-        role === 'PROVIDER' ? '/provider/dashboard' : '/homeowner/dashboard'
-      );
-    }
-    if (
-      pathname.startsWith('/admin/manage-admins') &&
-      role !== 'SUPER_ADMIN'
-    ) {
-      return redirectTo('/admin/dashboard', 'insufficient_permissions');
-    }
-  }
+    if (pathname.startsWith("/provider")) {
+      if (role !== "PROVIDER") {
+        return redirectTo(
+          isAdmin ? "/admin/dashboard" : "/homeowner/dashboard",
+        );
+      }
 
-  if (pathname.startsWith('/provider')) {
-    if (role !== 'PROVIDER') {
-      return redirectTo(
-        isAdmin ? '/admin/dashboard' : '/homeowner/dashboard'
-      );
+      // Sin enviar o rechazado: solo puede estar en el onboarding.
+      // Ya enviado (pendiente o aprobado): el onboarding ya no le corresponde.
+      if (providerStatus === "NONE" || providerStatus === "DECLINED") {
+        if (!pathname.startsWith("/provider/onboarding")) {
+          return redirectTo("/provider/onboarding");
+        }
+      } else if (pathname.startsWith("/provider/onboarding")) {
+        return redirectTo("/provider/dashboard");
+      }
+
+      const isRestrictedProviderArea =
+        pathname.startsWith("/provider/orders") ||
+        pathname.startsWith("/provider/earnings");
+
+      // Pendiente de aprobación: vuelve al dashboard, donde ve "Verification Pending"
+      if (providerStatus !== "APPROVED" && isRestrictedProviderArea) {
+        return redirectTo("/provider/dashboard", "pending_verification");
+      }
     }
-
-    const isRestrictedProviderArea =
-      pathname.startsWith('/provider/orders') ||
-      pathname.startsWith('/provider/earnings');
-
-    if (providerStatus !== 'APPROVED' && isRestrictedProviderArea) {
-      return redirectTo('/provider/onboarding', 'pending_verification');
-    }
-  }
-
-  if (pathname.startsWith('/homeowner')) {
-    if (role !== 'HOMEOWNER') {
-      return redirectTo(
-        isAdmin ? '/admin/dashboard' : '/provider/dashboard'
-      );
-    }
-  }
-
-  return supabaseResponse;
 }

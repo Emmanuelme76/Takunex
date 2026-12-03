@@ -39,4 +39,8 @@ body {
   --color-tx-gray-dark: #919191;
   --color-tx-gray-muted: #ADADAD;
   --color-tx-canvas: #F0F0F0;
+  --color-tx-green: #3ADC50;
+  --color-tx-error: #EF4444;
+  --color-tx-success: #0DAE7C;
+  --color-tx-error-soft: #FFBFBF;
 }
