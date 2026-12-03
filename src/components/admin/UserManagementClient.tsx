@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   updateUserAccountStatus,
   updateUserSystemRole,
@@ -227,8 +228,8 @@ export function UserManagementClient({
             User Management
           </h1>
           <p className="mt-1 text-sm text-tx-gray-dark">
-            Audit platform accounts, apply temporary suspensions or permanent
-            bans, and manage administrative roles.
+            Click any user to view and edit their profile, apply temporary
+            suspensions or permanent bans, and manage administrative roles.
           </p>
         </div>
 
@@ -346,16 +347,19 @@ export function UserManagementClient({
                       key={u.id}
                       className="transition hover:bg-tx-canvas/35"
                     >
-                      {/* Usuario */}
+                      {/* Usuario (clickeable hacia /admin/users/[userId]) */}
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
+                        <Link
+                          href={`/admin/users/${u.id}`}
+                          className="group flex items-center gap-3"
+                        >
                           <img
                             src={u.avatarUrl || "/profile.svg"}
                             alt={u.firstName}
-                            className="h-10 w-10 shrink-0 rounded-full border border-tx-gray-light object-cover"
+                            className="h-10 w-10 shrink-0 rounded-full border border-tx-gray-light object-cover transition group-hover:ring-2 group-hover:ring-tx-sky"
                           />
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-tx-black">
+                            <p className="truncate text-sm font-bold text-tx-black transition group-hover:text-tx-sky group-hover:underline">
                               {u.firstName} {u.lastName}{" "}
                               {isSelf && (
                                 <span className="ml-1 rounded bg-tx-sky/15 px-1.5 py-0.5 text-[10px] font-bold text-tx-navy">
@@ -372,7 +376,7 @@ export function UserManagementClient({
                               </p>
                             )}
                           </div>
-                        </div>
+                        </Link>
                       </td>
 
                       {/* Rol (editable solo por SUPER_ADMIN) */}
