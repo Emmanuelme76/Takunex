@@ -59,7 +59,7 @@ async function NewRequestContent({ searchParams }: NewRequestPageProps) {
     where: {
       user: { status: "ACTIVE" },
       offeredServices: {
-        some: { isActive: true },
+        some: { isActive: true, hourlyRate: { gt: 0 } },
       },
     },
     include: {
@@ -71,7 +71,7 @@ async function NewRequestContent({ searchParams }: NewRequestPageProps) {
         },
       },
       offeredServices: {
-        where: { isActive: true },
+        where: { isActive: true, hourlyRate: { gt: 0 } },
         include: {
           category: {
             select: { name: true },

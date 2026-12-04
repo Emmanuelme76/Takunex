@@ -8,6 +8,7 @@ import { switchUserRoleAction } from "@/actions/homeowner.actions";
 import {
   updateProviderAvatarAction,
   updateProviderProfileAction,
+  updateServiceRatesAction,
 } from "@/actions/provider-account.actions";
 import { MAX_FILE_SIZE, ALLOWED_IMAGE, FILE_ERROR } from "@/lib/supabase/upload";
 import { money } from "@/lib/provider/format";
@@ -100,6 +101,16 @@ export function ProviderProfileClient({ user, provider, extras }: Props) {
   const [otp, setOtp] = useState("");
   const [phoneMsg, setPhoneMsg] = useState<Flash>(null);
   const [isPhoneBusy, startPhoneBusy] = useTransition();
+
+  // ---- Tarifas por servicio (texto, para permitir escribir "12." sin saltos) ----
+  const [rates, setRates] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      extras.services.map((s) => [s.id, s.hourlyRate > 0 ? s.hourlyRate.toFixed(2) : ""]),
+    ),
+  );
+  const [ratesMsg, setRatesMsg] = useState<Flash>(null);
+  const [isSavingRates, startSavingRates] = useTransition();
+  const hasUnpriced = extras.services.some((s) => s.hourlyRate <= 0);
 
   // ---- Cambio de rol ----
   const [roleError, setRoleError] = useState<string | null>(null);
@@ -218,6 +229,28 @@ export function ProviderProfileClient({ user, provider, extras }: Props) {
     setPhoneStep("idle");
     setOtp("");
     setPhoneMsg(null);
+  };
+
+  const handleSaveRates = (e: React.FormEvent) => {
+    e.preventDefault();
+    setRatesMsg(null);
+    const payload = extras.services.map((s) => ({
+      serviceId: s.id,
+      hourlyRate: Number(rates[s.id]),
+    }));
+    if (payload.some((p) => !rates[p.serviceId]?.trim() || Number.isNaN(p.hourlyRate))) {
+      setRatesMsg({ type: "err", text: "Enter a rate for every service." });
+      return;
+    }
+    startSavingRates(async () => {
+      const res = await updateServiceRatesAction(payload);
+      if (!res.ok) {
+        setRatesMsg({ type: "err", text: res.error });
+        return;
+      }
+      setRatesMsg({ type: "ok", text: res.message ?? "Rates updated." });
+      router.refresh();
+    });
   };
 
   const handleSwitchToHomeowner = () => {
@@ -551,23 +584,64 @@ export function ProviderProfileClient({ user, provider, extras }: Props) {
       <section className={`${card} space-y-4`}>
         <h3 className="text-base font-bold text-tx-black">Services &amp; Payout</h3>
 
-        <div>
-          <p className="text-xs font-semibold text-tx-ink">Services offered</p>
-          {extras.services.length === 0 ? (
-            <p className="mt-1 text-xs text-tx-gray-dark">No services selected yet.</p>
-          ) : (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {extras.services.map((s) => (
-                <li
-                  key={s.id}
-                  className="rounded-full bg-tx-sky/15 px-3 py-1 text-xs font-bold text-tx-navy"
-                >
-                  {s.categoryName}
-                </li>
-              ))}
-            </ul>
+        <form onSubmit={handleSaveRates} className="space-y-3">
+          <p className="text-xs font-semibold text-tx-ink">Services &amp; hourly rates (USD)</p>
+
+          {hasUnpriced && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+              Set a rate for every service. Clients cannot see or book a service without a
+              rate, and you cannot go Active until all rates are set.
+            </div>
           )}
-        </div>
+          <FlashMessage flash={ratesMsg} />
+
+          {extras.services.length === 0 ? (
+            <p className="text-xs text-tx-gray-dark">No services selected yet.</p>
+          ) : (
+            <>
+              <ul className="space-y-2">
+                {extras.services.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tx-canvas/70 px-4 py-3"
+                  >
+                    <label htmlFor={`rate-${s.id}`} className="text-sm font-bold text-tx-navy">
+                      {s.categoryName}
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-semibold text-tx-gray-dark">$</span>
+                      <input
+                        id={`rate-${s.id}`}
+                        type="number"
+                        inputMode="decimal"
+                        min={1}
+                        max={10000}
+                        step="0.01"
+                        required
+                        value={rates[s.id] ?? ""}
+                        onChange={(e) =>
+                          setRates((prev) => ({ ...prev, [s.id]: e.target.value }))
+                        }
+                        placeholder="0.00"
+                        className="w-28 rounded-lg border border-tx-gray-light bg-white px-3 py-2 text-sm text-tx-black focus:border-tx-sky focus:outline-none"
+                      />
+                      <span className="text-xs text-tx-gray-dark">/ hr</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isSavingRates}
+                  className="cursor-pointer rounded-full bg-tx-sky px-6 py-2.5 text-sm font-bold text-white transition hover:bg-tx-teal disabled:opacity-60"
+                >
+                  {isSavingRates ? "Saving..." : "Save Rates"}
+                </button>
+              </div>
+            </>
+          )}
+        </form>
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
           <div className="rounded-xl bg-tx-canvas/70 p-3.5">

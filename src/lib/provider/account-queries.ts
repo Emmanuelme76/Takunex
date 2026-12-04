@@ -28,6 +28,7 @@ export interface ProfileService {
   id: string;
   title: string;
   categoryName: string;
+  hourlyRate: number;
 }
 
 export interface ProviderProfileExtras {
@@ -70,6 +71,7 @@ export async function getProviderProfileExtras(
       id: s.id,
       title: s.title,
       categoryName: s.category.name,
+      hourlyRate: Number(s.hourlyRate),
     })),
     completedOrders,
   };

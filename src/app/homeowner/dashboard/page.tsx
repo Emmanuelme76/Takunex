@@ -179,6 +179,9 @@ async function DashboardContent({ searchParams }: DashboardPageProps) {
       user: {
         status: "ACTIVE",
       },
+      offeredServices: {
+        some: { isActive: true, hourlyRate: { gt: 0 } },
+      },
       ...(searchTerm
         ? {
             OR: [
@@ -220,7 +223,7 @@ async function DashboardContent({ searchParams }: DashboardPageProps) {
         },
       },
       offeredServices: {
-        where: { isActive: true },
+        where: { isActive: true, hourlyRate: { gt: 0 } },
         include: {
           category: {
             select: { name: true },

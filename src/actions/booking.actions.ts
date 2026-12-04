@@ -114,6 +114,7 @@ export async function createServiceOrderAction(
         id: { in: uniqueServiceIds },
         providerId: input.providerId,
         isActive: true,
+        hourlyRate: { gt: 0 },
         provider: {
           user: { status: "ACTIVE" },
         },

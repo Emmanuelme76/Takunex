@@ -140,6 +140,66 @@ export async function updateProviderAvatarAction(
 }
 
 // ==========================================
+// 1.b TARIFAS por servicio
+// ==========================================
+export async function updateServiceRatesAction(
+  rates: { serviceId: string; hourlyRate: number }[],
+): Promise<ProviderActionResult> {
+  try {
+    const ctx = await getProviderContext();
+    if (!ctx) return UNAUTHORIZED;
+
+    if (!Array.isArray(rates) || rates.length === 0) {
+      return { ok: false, error: "There are no rates to save." };
+    }
+
+    // Validamos TODO en el servidor: el navegador se puede manipular
+    for (const r of rates) {
+      const cents = Math.round(r.hourlyRate * 100);
+      if (
+        !Number.isFinite(r.hourlyRate) ||
+        r.hourlyRate < 1 ||
+        r.hourlyRate > 10000 ||
+        Math.abs(r.hourlyRate * 100 - cents) > 1e-6
+      ) {
+        return {
+          ok: false,
+          error: "Each rate must be between $1.00 and $10,000.00 (max 2 decimals).",
+        };
+      }
+    }
+
+    // Solo servicios que pertenecen a este provider
+    const owned = await prisma.providerService.findMany({
+      where: {
+        providerId: ctx.provider.id,
+        id: { in: rates.map((r) => r.serviceId) },
+      },
+      select: { id: true },
+    });
+    if (owned.length !== new Set(rates.map((r) => r.serviceId)).size) {
+      return { ok: false, error: "One or more services were not found." };
+    }
+
+    await prisma.$transaction(
+      rates.map((r) =>
+        prisma.providerService.update({
+          where: { id: r.serviceId },
+          data: { hourlyRate: r.hourlyRate.toFixed(2) },
+        }),
+      ),
+    );
+
+    revalidateProviderPortal();
+    revalidatePath("/homeowner", "layout");
+    return { ok: true, message: "Rates updated successfully." };
+  } catch (err) {
+    console.error("[updateServiceRatesAction]", err);
+    return { ok: false, error: "Could not update rates. Please try again." };
+  }
+}
+
+// ==========================================
 // 2. MESSAGES: bandeja de notificaciones
 // ==========================================
 export async function markProviderNotificationReadAction(

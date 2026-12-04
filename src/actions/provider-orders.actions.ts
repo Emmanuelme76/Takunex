@@ -61,6 +61,19 @@ export async function setOperationalStatus(
   const ctx = await approvedProvider();
   if (!ctx) return fail("Your account is not approved yet.");
 
+  // Para ponerse Active, todos sus servicios activos deben tener tarifa
+  if (next === "ACTIVE") {
+    const unpriced = await prisma.providerService.count({
+      where: {
+        providerId: ctx.provider.id,
+        isActive: true,
+        hourlyRate: { lte: 0 },
+      },
+    });
+    if (unpriced > 0)
+      return fail("Set a rate for all your services in Profile before going Active.");
+  }
+
   // Un provider BUSY (con trabajo en curso) no puede cambiar su estado a mano
   const updated = await prisma.provider.updateMany({
     where: { id: ctx.provider.id, operationalStatus: { not: "BUSY" } },
