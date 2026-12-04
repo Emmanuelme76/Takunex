@@ -19,8 +19,7 @@ type NavIconType =
   | "users-stacked-svg"
   | "pending-svg"
   | "metrics-svg"
-  | "admin-roles-pencil"
-  | "settings-svg";
+  | "admin-roles-pencil";
 
 interface AdminNavItem {
   label: string;
@@ -55,11 +54,6 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     label: "Admin Roles",
     href: "/admin/audit-logs",
     iconType: "admin-roles-pencil",
-  },
-  {
-    label: "Settings",
-    href: "/admin/categories",
-    iconType: "settings-svg",
   },
 ];
 
@@ -122,17 +116,6 @@ function NavItemIcon({
     return (
       <img
         src="/bar-graph%201.svg"
-        alt=""
-        aria-hidden="true"
-        className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
-      />
-    );
-  }
-
-  if (type === "settings-svg") {
-    return (
-      <img
-        src="/settings%201.svg"
         alt=""
         aria-hidden="true"
         className={`h-5 w-5 shrink-0 object-contain transition ${filterClass}`}
