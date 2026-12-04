@@ -14,22 +14,23 @@ import {
 
 interface NavItem {
   label: string;
-  href: string | null; // null = todavía no construida
+  href: string;
   Icon: typeof HomeIcon;
 }
 
 const ITEMS: NavItem[] = [
   { label: "Home", href: "/provider/dashboard", Icon: HomeIcon },
-  { label: "Profile", href: null, Icon: UserIcon },
+  { label: "Profile", href: "/provider/profile", Icon: UserIcon },
   { label: "Orders", href: "/provider/orders", Icon: ClipboardIcon },
-  { label: "Messages", href: null, Icon: MessageIcon },
-  { label: "History", href: null, Icon: HistoryIcon },
-  { label: "Settings", href: null, Icon: SettingsIcon },
+  { label: "Messages", href: "/provider/messages", Icon: MessageIcon },
+  { label: "History", href: "/provider/history", Icon: HistoryIcon },
+  { label: "Settings", href: "/provider/settings", Icon: SettingsIcon },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
-  const isActive = (href: string | null) => href !== null && pathname.startsWith(href);
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>
@@ -49,19 +50,6 @@ export function Sidebar() {
         <nav aria-label="Provider navigation" className="mt-4 flex flex-col gap-1">
           {ITEMS.map(({ label, href, Icon }) => {
             const base = "flex items-center gap-3 border-l-4 px-6 py-3 text-sm font-medium";
-            if (!href) {
-              return (
-                <span
-                  key={label}
-                  aria-disabled="true"
-                  title="Coming soon"
-                  className={`${base} cursor-not-allowed border-transparent text-white/40`}
-                >
-                  <Icon className="h-5 w-5" />
-                  {label}
-                </span>
-              );
-            }
             const active = isActive(href);
             return (
               <Link
@@ -90,18 +78,13 @@ export function Sidebar() {
         {ITEMS.map(({ label, href, Icon }) => {
           const active = isActive(href);
           const cls = `flex flex-col items-center gap-0.5 px-2 text-[10px] font-medium ${
-            active ? "text-tx-sky" : href ? "text-white" : "text-white/40"
+            active ? "text-tx-sky" : "text-white"
           }`;
-          return href ? (
+          return (
             <Link key={label} href={href} aria-current={active ? "page" : undefined} className={cls}>
               <Icon className="h-5 w-5" />
               {label}
             </Link>
-          ) : (
-            <span key={label} aria-disabled="true" className={cls}>
-              <Icon className="h-5 w-5" />
-              {label}
-            </span>
           );
         })}
       </nav>

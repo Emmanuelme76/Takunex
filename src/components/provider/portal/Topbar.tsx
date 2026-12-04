@@ -1,6 +1,7 @@
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { connection } from "next/server";
 import Image from "next/image";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireProvider } from "@/lib/provider/session";
 import { StatusToggle } from "./StatusToggle";
@@ -36,20 +37,24 @@ export async function Topbar() {
           canGoActive={provider.verificationStatus === "APPROVED"}
         />
 
-        <button type="button" aria-label="Notifications" className="relative text-white">
+        <Link href="/provider/messages" aria-label="Notifications" className="relative text-white">
           <BellIcon className="h-6 w-6" />
           {unread > 0 && (
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-tx-error" />
           )}
-        </button>
+        </Link>
 
-        <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-tx-gray-light text-sm font-bold text-tx-navy">
+        <Link
+          href="/provider/profile"
+          aria-label="My profile"
+          className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-tx-gray-light text-sm font-bold text-tx-navy"
+        >
           {dbUser.avatarUrl ? (
             <Image src={dbUser.avatarUrl} alt="Your profile picture" fill unoptimized className="object-cover" />
           ) : (
             <span>{dbUser.firstName.charAt(0)}</span>
           )}
-        </div>
+        </Link>
       </div>
     </header>
   );
