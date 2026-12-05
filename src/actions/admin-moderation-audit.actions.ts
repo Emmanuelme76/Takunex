@@ -12,7 +12,7 @@ export interface ModerationActionResult {
 /**
  * Oculta (Soft Delete: `isDeleted = true`) o restaura (`isDeleted = false`) una reseña,
  * recalcula el rating promedio y totalReviews del Provider afectado,
- * y deja un registro inmutable en `AuditLog`.
+ * deja un registro inmutable en `AuditLog` y notifica al autor en `Notification`.
  */
 export async function toggleReviewVisibility(input: {
   reviewId: string;
@@ -37,12 +37,12 @@ export async function toggleReviewVisibility(input: {
     include: {
       author: {
         include: {
-          user: { select: { firstName: true, lastName: true } },
+          user: { select: { id: true, firstName: true, lastName: true } },
         },
       },
       target: {
         include: {
-          user: { select: { firstName: true, lastName: true } },
+          user: { select: { id: true, firstName: true, lastName: true } },
         },
       },
       order: {
@@ -98,6 +98,7 @@ export async function toggleReviewVisibility(input: {
 
     const authorName = `${review.author.user.firstName} ${review.author.user.lastName}`;
     const providerName = `${review.target.user.firstName} ${review.target.user.lastName}`;
+    const serviceTitle = review.order.service.title;
 
     await tx.auditLog.create({
       data: {
@@ -105,8 +106,45 @@ export async function toggleReviewVisibility(input: {
         action: input.hideReview ? "DELETE_REVIEW" : "RESTORE_REVIEW",
         targetId: review.id,
         details: input.hideReview
-          ? `Soft-deleted ${review.starRating}★ review by ${authorName} for ${providerName} ("${review.order.service.title}"). Reason: ${trimmedReason}`
-          : `Restored ${review.starRating}★ review by ${authorName} for ${providerName} ("${review.order.service.title}").`,
+          ? `Soft-deleted ${review.starRating}★ review by ${authorName} for ${providerName} ("${serviceTitle}"). Reason: ${trimmedReason}`
+          : `Restored ${review.starRating}★ review by ${authorName} for ${providerName} ("${serviceTitle}").`,
+      },
+    });
+
+    // Envía notificación al Homeowner (autor de la reseña) con el motivo
+    await tx.notification.create({
+      data: {
+        userId: review.author.user.id,
+        title: input.hideReview
+          ? "Review Removed by Moderation"
+          : "Review Restored",
+        message: input.hideReview
+          ? `Your ${review.starRating}-star review for "${serviceTitle}" (${providerName}) was removed by Takunex moderation. Reason: ${trimmedReason}`
+          : `Your ${review.starRating}-star review for "${serviceTitle}" (${providerName}) has been restored and is visible again.`,
+        metadata: {
+          type: input.hideReview ? "REVIEW_MODERATED" : "REVIEW_RESTORED",
+          reviewId: review.id,
+          orderId: review.orderId,
+          reason: input.hideReview ? trimmedReason : null,
+        },
+      },
+    });
+
+    // Notifica también al Provider cuya calificación fue recalculada
+    await tx.notification.create({
+      data: {
+        userId: review.target.user.id,
+        title: input.hideReview
+          ? "A Review on Your Profile Was Removed"
+          : "A Review on Your Profile Was Restored",
+        message: input.hideReview
+          ? `A ${review.starRating}-star review for "${serviceTitle}" was removed by Takunex moderation. Your overall rating has been updated to ${nextRating.toFixed(1)}★.`
+          : `A ${review.starRating}-star review for "${serviceTitle}" was restored. Your overall rating has been updated to ${nextRating.toFixed(1)}★.`,
+        metadata: {
+          type: input.hideReview ? "PROVIDER_REVIEW_REMOVED" : "PROVIDER_REVIEW_RESTORED",
+          reviewId: review.id,
+          orderId: review.orderId,
+        },
       },
     });
   });
@@ -114,6 +152,8 @@ export async function toggleReviewVisibility(input: {
   revalidatePath("/admin/moderation");
   revalidatePath("/admin/audit-logs");
   revalidatePath("/admin/users");
+  revalidatePath("/homeowner/notifications");
+  revalidatePath("/provider/notifications");
 
   return { success: true };
 }
